@@ -432,6 +432,20 @@ class TCRFrame(PDBFrame):
 
     # --------------------------------------------------------------- regions
 
+    def with_core(self, flank: int = 1) -> TCRFrame:
+        """A copy whose ``peptide_core`` is the class II 9-mer widened by `flank`
+        residues on each side (see :func:`.regions.peptide_core`).
+
+        Everything read from the frame's regions follows: ``masks``, ``regions``,
+        ``residues``' ``region`` column, ``peptide_core_sequence`` and
+        ``peptide_centric``. The metrics do not: :func:`compare` always scores the
+        9-mer. ``metadata['core_flank']`` records it; class I is unchanged.
+        """
+        if not isinstance(flank, (int, np.integer)) or flank < 0:
+            raise ValueError(f'flank must be a non-negative integer, not {flank!r}')
+        return TCRFrame._wrap(self.df, self.name, {**(self.metadata or {}), 'core_flank': int(flank)},
+                              self._seqres)
+
     @cached_property
     def masks(self) -> dict[str, np.ndarray]:
         """``{region: boolean atom mask}`` for every region that could be found, by its
@@ -462,7 +476,8 @@ class TCRFrame(PDBFrame):
         chains = set(self.chains)
         if 'C' in chains:
             add('peptide', lambda: (self.df['chain'] == 'C').to_numpy())
-            add('peptide_core', lambda: _regions.peptide_core(self))
+            add('peptide_core', lambda: _regions.peptide_core(
+                self, (self.metadata or {}).get('core_flank', 0)))
             # a region by distance: none without coordinates (TCRFrame.from_sequences)
             if 'peptide_core' in out and self.has_coordinates:
                 add('peptide_centric',

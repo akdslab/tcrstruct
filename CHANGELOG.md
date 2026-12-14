@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.3 - 2026-11-18
+
+- `s.with_core(flank=1)` widens the class II peptide core by `flank` residues each side
+  (an 11-mer for 1, slid inside the peptide at an end), and `regions.peptide_core(s, flank=)`
+  gives the mask. Regions, `residues` and contact labels follow; the metrics keep the 9-mer.
+
 ## 0.2.2 - 2026-11-18
 
 - `compare_dirs(..., existing='metrics.csv')` (CLI `compare-dirs --resume`) scores only

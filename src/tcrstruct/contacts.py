@@ -19,6 +19,8 @@ import numpy as np
 import pandas as pd
 from pdbframe.structure import deposited
 
+from . import regions as _regions
+
 __all__ = ['contact_map', 'plot_contact_map', 'cdr_contacts']
 
 _KEYS = ['chain', 'residue_number', 'insertion_code']
@@ -72,6 +74,11 @@ def _labels(pf) -> pd.DataFrame:
     pep = (res['chain'] == 'C').to_numpy()
     if pep.any():
         core = pf.masks.get('peptide_core')
+        if (pf.metadata or {}).get('core_flank') and core is not None:
+            try:  # P1 stays the 9-mer's first residue, so a flank reads P-1, P10
+                core = _regions.peptide_core(pf)
+            except (KeyError, ValueError):
+                pass
         index = res.loc[pep, 'observed_index'].to_numpy()
         start = (pf.df.loc[core, 'observed_index'].min() if core is not None and core.any()
                  else index.min())

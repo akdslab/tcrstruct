@@ -94,6 +94,28 @@ def test_class_ii(class_ii):
                       'CDRB1': 'KGHPV', 'CDRB2': 'FQNQEV', 'CDRB3': 'ASSLNWSQDTQY'}
 
 
+def test_with_core_widens_the_class_ii_core(class_i, class_ii):
+    """The 9-mer plus a flank each side, never past the peptide; class I is untouched."""
+    assert class_ii.with_core(0).peptide_core_sequence == 'IAYLKQATK'
+    wide = class_ii.with_core(1)
+    assert wide.peptide_core_sequence == 'LIAYLKQATKG' and wide.metadata['core_flank'] == 1
+    assert class_ii.with_core(5).peptide_core_sequence == class_ii.peptide  # clipped
+    assert class_ii.peptide_core_sequence == 'IAYLKQATK'  # a copy, not a change
+    assert (wide.residues['region'] == 'peptide_core').sum() == 11
+    assert class_i.with_core(1).peptide_core_sequence == class_i.peptide
+    with pytest.raises(ValueError):
+        class_ii.with_core(-1)
+
+
+def test_core_flank_slides_at_an_end():
+    """A core at an end takes its missing flank from the other side."""
+    from tcrstruct.regions import _widen
+    assert _widen(3, 1, 15) == (2, 13)    # room both sides: one each
+    assert _widen(0, 1, 15) == (0, 11)    # at the N-terminus: two after
+    assert _widen(6, 1, 15) == (4, 15)    # at the C-terminus: two before
+    assert _widen(1, 2, 11) == (0, 11)    # longer than the peptide: the whole peptide
+
+
 def test_regions_and_residues(class_ii):
     t = class_ii
     sel = t.select(regions='cdr3')

@@ -145,6 +145,7 @@ Names ignore case, spaces, `_` and `-`, so `'cdra1'` is `CDRA1` and `'peptide-co
 | `s.regions['CDRB3']` | one region as a TCRFrame |
 | `s.masks['CDRB3']` | one region as a boolean atom mask (one value per row of `s.df`) |
 | `s.peptide_core` | the peptide core as a TCRFrame |
+| `s.with_core(flank=1)` | a copy whose `peptide_core` is the class II 9-mer plus `flank` residues each side (P-1 to P10 for 1), taking the missing ones from the other side at an end of the peptide; `peptide_centric`, `residues` and contact labels follow (P1 stays the 9-mer's first), the metrics keep the 9-mer. `tcs.regions.peptide_core(s, flank=1)` gives the mask |
 | `TCRFrame.describe()` | table of every region and group |
 | `tcs.list_regions()` | every region: its chains, how it is defined (fixed IMGT positions, distance, whole chain) and its IMGT positions |
 | `tcs.list_region_groups()` | every group and its regions |

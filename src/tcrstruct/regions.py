@@ -52,14 +52,22 @@ def _whole_residues(df: pd.DataFrame, atom_mask: np.ndarray) -> np.ndarray:
 
 # ---------------------------------------------------------------- the peptide
 
-def peptide_core(pf: PDBFrame) -> np.ndarray:
+def peptide_core(pf: PDBFrame, flank: int = 0) -> np.ndarray:
     """The peptide atoms the benchmark scores.
 
     Class I: the whole peptide (chain C). Class II: the 9 consecutive residues
     closest to the MHC - each residue's distance is its closest heavy atom to any
     atom of chains A and B, and the window with the smallest sum wins (the first
     one on ties).
+
+    Args:
+        flank: class II only, widen the 9-mer by this many residues on each side
+            (``1`` gives the 11-mer with P-1 and P10). A core at an end of the
+            peptide takes the missing residues from the other side, and the core
+            never grows past the peptide. Class I is the whole peptide regardless.
     """
+    if not isinstance(flank, (int, np.integer)) or flank < 0:
+        raise ValueError(f'flank must be a non-negative integer, not {flank!r}')
     df = pf.df
     pep = (df['chain'] == 'C').to_numpy()
     if not pep.any():
@@ -77,9 +85,16 @@ def peptide_core(pf: PDBFrame) -> np.ndarray:
     if len(per_res) < _CORE_LENGTH:
         raise ValueError(f'peptide has {len(per_res)} residues; the core needs {_CORE_LENGTH}')
     sums = np.convolve(per_res.to_numpy(), np.ones(_CORE_LENGTH), 'valid')
-    start = int(np.argmin(sums))
-    core = per_res.index[start:start + _CORE_LENGTH]
+    start, stop = _widen(int(np.argmin(sums)), flank, len(per_res))
+    core = per_res.index[start:stop]
     return pep & df['observed_index'].isin(core).to_numpy()
+
+
+def _widen(start: int, flank: int, n: int) -> tuple[int, int]:
+    """The 9-mer at `start` plus `flank` each side, slid back inside `n` residues."""
+    start, stop = start - flank, start + _CORE_LENGTH + flank
+    shift = max(0, -start) - max(0, stop - n)
+    return max(0, start + shift), min(n, stop + shift)
 
 
 def near_residues(pf: PDBFrame, mask: np.ndarray, cutoff: float = 10.0,
